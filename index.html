@@ -501,11 +501,11 @@ function editTask(t){
   const fs=[{k:'title',label:'Task',val:t?.title},
    {k:'track',label:'Track',type:'select',opts:[['',''],...(c.tracks||[]).map(x=>[x.name,tn(x.name)])],val:t?.track||''},
    {k:'due',label:'Due',type:'date',val:t?.due},
-   {k:'owner',label:'Owner',type:'select',opts:['',...c.team],val:t?.owner||''},
    ...(t?[{k:'status',label:'Status',type:'select',opts:Object.keys(ST).map(s=>[s,ST[s]]),val:t.status||'todo'},
      {k:'eta',label:'Expected deadline (required)',type:'date',val:t.eta||''},
      {k:'who',label:'Waiting on whom? (required)',val:t.waitingOn||''},
      {k:'why',label:'',val:''}]:[]),
+   {k:'owner',label:'Owner',type:'select',opts:['',...c.team],val:t?.owner||''},
    {k:'note',label:'Add note (shows under the task for everyone)',type:'area'},
    {k:'pri',label:'Priority',type:'select',opts:['P1','P2','P3'],val:t?.pri||'P2'}];
   if(!t){fs.push({k:'tpl',label:'Claude prompt template (optional)',type:'select',opts:tpls},{k:'subject',label:'Subject for the prompt (e.g. brand name)'},{k:'context',label:'Extra context (optional)',type:'area'})}
@@ -536,7 +536,13 @@ function editTask(t){
     const lab=k=>$('#f_'+k).previousElementSibling,show=(k,on,txt)=>{$('#f_'+k).style.display=on?'':'none';const l=lab(k);l.style.display=on?'':'none';if(txt)l.textContent=txt};
     const sync=()=>{const s=$('#f_status').value;show('eta',s==='doing');show('who',s==='waiting');
       show('why',s==='done'||s==='dropped',s==='dropped'?'Why dropped? (required)':'What happened? One line (optional)')};
-    $('#f_status').onchange=sync;sync();
+    const sel=$('#f_status'),sl=lab('status');sel.style.display='none';
+    const w=document.createElement('div');sel.after(w);
+    const drawS=open=>{const v=sel.value;w.innerHTML='<button type="button" class="opt" style="margin:4px 0 10px" data-o="1"><span class="dot '+v+'"></span>'+ST[v]+'<span style="margin-left:auto" class="mute">'+(open?'▲':'▼')+'</span></button>'+
+      (open?'<div style="margin:-4px 0 10px">'+Object.keys(ST).map(s=>'<button type="button" class="opt'+(s===v?' sel':'')+'" style="margin:4px 0" data-s="'+s+'"><span class="dot '+s+'"></span>'+ST[s]+'</button>').join('')+'</div>':'');
+      w.querySelector('[data-o]').onclick=()=>drawS(!open);
+      w.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{sel.value=b.dataset.s;sync();drawS(false)})};
+    drawS(false);sync();
     const notes=(t.log||[]).filter(x=>x.k==='note');
     if(notes.length){const box=document.createElement('div');
       box.innerHTML='<label>Notes so far (tap and hold to copy)</label><div style="user-select:text;-webkit-user-select:text;white-space:pre-wrap;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:15px;max-height:240px;overflow:auto;margin:4px 0 10px">'+
