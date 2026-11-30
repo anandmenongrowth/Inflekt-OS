@@ -396,7 +396,7 @@ function bindTasks(root){
   root.querySelectorAll('[data-act]').forEach(el=>{
     const id=el.closest('[data-id]').dataset.id,act=el.dataset.act;
     el.onclick=()=>{const t=S.d.tasks.find(x=>x.id===id);if(!t)return;
-      if(act==='status')statusModal(t);if(act==='note')noteModal(t);if(act==='claude')claudeModal(t);if(act==='view')viewFile(t.output);if(act==='edit')editTask(t)};
+      if(act==='status')editTask(t);if(act==='note')noteModal(t);if(act==='claude')claudeModal(t);if(act==='view')viewFile(t.output);if(act==='edit')editTask(t)};
   });
 }
 /* Picture of the 3 people's tasks (no completed list), wide so it is not too tall */
@@ -448,7 +448,7 @@ function renderTasks(m){
   let body;
   if(!list.length)body='<p class="mute">Nothing here.</p>';
   else if(view==='open'&&f==='all')body=[S.conn.me,...team.filter(p=>p!==S.conn.me),''].map(p=>{const ts=list.filter(t=>(t.owner||'')===p);return ts.length?ownerSection(p||'Unassigned',ts.length,ts.map(t=>taskRow(t,opts)).join('')):''}).join('');
-  else body='<p class="mute">'+list.length+' task'+(list.length>1?'s':'')+(closedView?'. Tap the circle to reopen.':'')+'</p>'+tableHtml(list.map(t=>taskRow(t,opts)).join(''),closedView?'Done on':'Deadline');
+  else body='<p class="mute">'+list.length+' task'+(list.length>1?'s':'')+(closedView?'. Tap a task to reopen it.':'')+'</p>'+tableHtml(list.map(t=>taskRow(t,opts)).join(''),closedView?'Done on':'Deadline');
   const tracks=(c.tracks||[]).map(x=>x.name);
   m.innerHTML='<div class="chips">'+[['me','Me'],...team.map(p=>[p,p]),['all','All']].map(x=>'<span class="chip '+(f===x[0]?'on':'')+'" data-f="'+x[0]+'">'+esc(x[1])+'</span>').join('')+'</div>'+
    '<div class="chips">'+Object.keys(VIEWS).map(k=>'<span class="chip '+(view===k?'on':'')+'" data-v="'+k+'">'+VIEWS[k][0]+'</span>').join('')+'</div>'+
@@ -502,12 +502,28 @@ function editTask(t){
    {k:'track',label:'Track',type:'select',opts:[['',''],...(c.tracks||[]).map(x=>[x.name,tn(x.name)])],val:t?.track||''},
    {k:'due',label:'Due',type:'date',val:t?.due},
    {k:'owner',label:'Owner',type:'select',opts:['',...c.team],val:t?.owner||''},
+   ...(t?[{k:'status',label:'Status',type:'select',opts:Object.keys(ST).map(s=>[s,ST[s]]),val:t.status||'todo'},
+     {k:'eta',label:'Expected deadline (required)',type:'date',val:t.eta||''},
+     {k:'who',label:'Waiting on whom? (required)',val:t.waitingOn||''},
+     {k:'why',label:'',val:''}]:[]),
    {k:'note',label:'Add note (shows under the task for everyone)',type:'area'},
    {k:'pri',label:'Priority',type:'select',opts:['P1','P2','P3'],val:t?.pri||'P2'}];
   if(!t){fs.push({k:'tpl',label:'Claude prompt template (optional)',type:'select',opts:tpls},{k:'subject',label:'Subject for the prompt (e.g. brand name)'},{k:'context',label:'Extra context (optional)',type:'area'})}
   form(t?'Edit task':'New task',fs,async o=>{
     if(!o.title.trim())throw new Error('Task text needed');
-    if(t){optimistic('tasks',l=>{const x=l.find(y=>y.id===t.id);if(!x)return false;if((x.due||'')!==o.due){if(x.due){x.slips=(x.slips||0)+1;logAdd(x,'deadline','Deadline moved '+fshort(pd(x.due))+' to '+(o.due?fshort(pd(o.due)):'none'))}else if(o.due)logAdd(x,'deadline','Deadline set '+fshort(pd(o.due)))}
+    if(t){
+      if(o.status==='doing'&&!o.eta)throw new Error('Add the expected deadline');
+      if(o.status==='waiting'&&!o.who.trim())throw new Error('Say who you are waiting on');
+      if(o.status==='dropped'&&!o.why.trim())throw new Error('Add a one-line reason');
+      optimistic('tasks',l=>{const x=l.find(y=>y.id===t.id);if(!x)return false;
+        const pick=o.status;
+        if(x.status!==pick)logAdd(x,'status',ST[pick]+(pick==='doing'?', ETA '+o.eta:'')+(pick==='waiting'?': '+o.who.trim():''));
+        x.eta=pick==='doing'?o.eta:'';x.waitingOn=pick==='waiting'?o.who.trim():'';
+        x.waitSince=pick==='waiting'?(t.status==='waiting'&&t.waitSince?t.waitSince:ymd(today())):'';
+        x.doneOn=(pick==='done'||pick==='dropped')?((x.status===pick&&x.doneOn)?x.doneOn:ymd(today())):'';
+        x.status=pick;
+        if(o.why.trim()&&(pick==='done'||pick==='dropped'))logAdd(x,'note',(pick==='dropped'?'Dropped: ':'')+o.why.trim());
+        if((x.due||'')!==o.due){if(x.due){x.slips=(x.slips||0)+1;logAdd(x,'deadline','Deadline moved '+fshort(pd(x.due))+' to '+(o.due?fshort(pd(o.due)):'none'))}else if(o.due)logAdd(x,'deadline','Deadline set '+fshort(pd(o.due)))}
         if((x.owner||'')!==o.owner)logAdd(x,'owner','Owner: '+(x.owner||'none')+' to '+(o.owner||'none'));
         if(o.note.trim())logAdd(x,'note',o.note.trim());
         Object.assign(x,{title:o.title,owner:o.owner,due:o.due,pri:o.pri,track:o.track});return l},'edit task')}
@@ -516,6 +532,17 @@ function editTask(t){
       optimistic('tasks',l=>addOnce(l,[n]),'add task')}
     render();
   });
+  if(t){
+    const lab=k=>$('#f_'+k).previousElementSibling,show=(k,on,txt)=>{$('#f_'+k).style.display=on?'':'none';const l=lab(k);l.style.display=on?'':'none';if(txt)l.textContent=txt};
+    const sync=()=>{const s=$('#f_status').value;show('eta',s==='doing');show('who',s==='waiting');
+      show('why',s==='done'||s==='dropped',s==='dropped'?'Why dropped? (required)':'What happened? One line (optional)')};
+    $('#f_status').onchange=sync;sync();
+    const notes=(t.log||[]).filter(x=>x.k==='note');
+    if(notes.length){const box=document.createElement('div');
+      box.innerHTML='<label>Notes so far (tap and hold to copy)</label><div style="user-select:text;-webkit-user-select:text;white-space:pre-wrap;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:15px;max-height:240px;overflow:auto;margin:4px 0 10px">'+
+        notes.slice().reverse().map(n=>esc(n.t)+'\n<span class="mute" style="font-size:12.5px">'+esc(n.by||'')+(pd(n.at)?', '+fshort(pd(n.at)):'')+'</span>').join('\n\n')+'</div>';
+      const nl=$('#f_note').previousElementSibling;nl.parentNode.insertBefore(box,nl)}
+  }
   if(t){const d=document.createElement('button');d.className='g';d.style.cssText='color:var(--bad);float:right';d.textContent='Delete task';let armed=false;
     d.onclick=()=>{if(!armed){armed=true;d.textContent='Tap again to delete';return}
       once(d,async()=>{closeModal();
