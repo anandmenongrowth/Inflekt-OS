@@ -453,11 +453,19 @@ function renderTasks(m){
   m.innerHTML='<div class="chips">'+[['me','Me'],...team.map(p=>[p,p]),['all','All']].map(x=>'<span class="chip '+(f===x[0]?'on':'')+'" data-f="'+x[0]+'">'+esc(x[1])+'</span>').join('')+'</div>'+
    '<div class="chips">'+Object.keys(VIEWS).map(k=>'<span class="chip '+(view===k?'on':'')+'" data-v="'+k+'">'+VIEWS[k][0]+'</span>').join('')+'</div>'+
    '<div class="ctl"><select id="trk"><option value="">All tracks</option>'+tracks.map(x=>'<option value="'+esc(x)+'"'+(x===tr?' selected':'')+'>'+esc(tn(x))+'</option>').join('')+'<option value="__new">+ Add new track…</option><option value="__manage">Rename / delete tracks…</option></select>'+
-   '<button class="b" id="add">+ Add task</button></div>'+body;
+   '<button class="b" id="add">+ Add task</button></div>'+(tr&&list.length?'<button class="g" id="cpsheet" style="margin:0 0 10px">Copy '+list.length+' task'+(list.length>1?'s':'')+' for Google Sheet tracker</button>':'')+body;
   m.querySelectorAll('[data-f]').forEach(e=>e.onclick=()=>{S.filter=e.dataset.f;render()});
   m.querySelectorAll('[data-v]').forEach(e=>e.onclick=()=>{S.view=e.dataset.v;render()});
   $('#trk').onchange=e=>{if(e.target.value==='__new'){render();return addTrack()}if(e.target.value==='__manage'){render();return manageTracks()}S.trackF=e.target.value;render()};
   $('#add').onclick=()=>editTask(null);bindTasks(m);
+  if($('#cpsheet'))$('#cpsheet').onclick=()=>{
+    const fd=v=>{const d=pd(v);return d?String(d.getDate()).padStart(2,'0')+'-'+d.toLocaleDateString('en-GB',{month:'short'})+'-'+d.getFullYear():''};
+    const cl=v=>String(v||'').replace(/[	
+]+/g,' ').trim();
+    const rows=list.slice().sort((a,b)=>String(a.created).localeCompare(String(b.created))).map(t=>{const n=lastNote(t);
+      return [fd(t.created),'',cl(t.title),cl(t.owner),fd(t.due),'',n?cl(n.t):''].join('	')});
+    copy(rows.join('
+'));toast(rows.length+' row'+(rows.length>1?'s':'')+' copied - paste into the Tracker tab')};
 }
 function manageTracks(){
   const tr=S.d.config.tracks||[];
