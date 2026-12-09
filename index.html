@@ -460,12 +460,10 @@ function renderTasks(m){
   $('#add').onclick=()=>editTask(null);bindTasks(m);
   if($('#cpsheet'))$('#cpsheet').onclick=()=>{
     const fd=v=>{const d=pd(v);return d?String(d.getDate()).padStart(2,'0')+'-'+d.toLocaleDateString('en-GB',{month:'short'})+'-'+d.getFullYear():''};
-    const cl=v=>String(v||'').replace(/[	
-]+/g,' ').trim();
+    const cl=v=>String(v||'').replace(/\s+/g,' ').trim();
     const rows=list.slice().sort((a,b)=>String(a.created).localeCompare(String(b.created))).map(t=>{const n=lastNote(t);
-      return [fd(t.created),'',cl(t.title),cl(t.owner),fd(t.due),'',n?cl(n.t):''].join('	')});
-    copy(rows.join('
-'));toast(rows.length+' row'+(rows.length>1?'s':'')+' copied - paste into the Tracker tab')};
+      return [fd(t.created),'',cl(t.title),cl(t.owner),fd(t.due),'',n?cl(n.t):''].join(String.fromCharCode(9))});
+    copy(rows.join(String.fromCharCode(10)));toast(rows.length+' row'+(rows.length>1?'s':'')+' copied - paste into the Tracker tab')};
 }
 function manageTracks(){
   const tr=S.d.config.tracks||[];
