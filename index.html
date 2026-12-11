@@ -23,6 +23,7 @@ header{position:sticky;top:0;background:var(--head);color:#fff;border-bottom:3px
 header small{color:var(--gold);font-weight:700;letter-spacing:.14em;margin-left:6px;font-size:14px}
 #sync{font-size:13px;opacity:.85;cursor:pointer}
 main{max-width:760px;margin:0 auto;padding:14px 16px}
+main.tday{zoom:.9}
 @media(min-width:1000px){
  main{max-width:1500px;padding:10px 24px}
  .cols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 24px;align-items:start}
@@ -340,7 +341,7 @@ function render(){
   if(S.lastTab!==undefined&&S.tab!==S.lastTab&&!S.popping){S.stack.push(S.lastTab);if(S.stack.length>20)S.stack.shift()}
   if(S.lastTab!==undefined&&S.tab!==S.lastTab){window.scrollTo(0,0);requestAnimationFrame(()=>window.scrollTo(0,0))}   // a new tab always starts at the top
   S.lastTab=S.tab;S.popping=false;
-  const conn=S.conn.repo&&S.conn.token,m=$('#main');
+  const conn=S.conn.repo&&S.conn.token,m=$('#main');m.classList.toggle('tday',S.tab==='today');
   $('#nav').style.display=conn?'flex':'none';
   $('#nav').innerHTML=navHtml();
   if(!conn){S.tab='set';return renderSettings(m)}
