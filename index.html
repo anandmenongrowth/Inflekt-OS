@@ -23,6 +23,17 @@ header{position:sticky;top:0;background:var(--head);color:#fff;border-bottom:3px
 header small{color:var(--brand);font-weight:700;letter-spacing:.14em;margin-left:6px;font-size:14px}
 #sync{font-size:13px;opacity:.85;cursor:pointer}
 main{max-width:760px;margin:0 auto;padding:14px 16px}
+@media(min-width:1000px){
+ main{max-width:1500px;padding:10px 24px}
+ .cols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 24px;align-items:start}
+ .cols2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 24px;align-items:start}
+ .cols h2.own,.cols2>div>h2{margin-top:12px}
+ main h1{margin:4px 0 0;font-size:22px}
+ main>.tbl{max-width:1000px}
+ .acts{margin-top:2px!important}.acts .s{padding:2px 10px;font-size:12.5px}
+ .ctl select{max-width:380px}
+ .tr{padding-top:8px;padding-bottom:8px}
+}
 nav{position:fixed;bottom:0;left:0;right:0;background:var(--card);border-top:1px solid var(--line);display:flex;padding-bottom:env(safe-area-inset-bottom);z-index:5}
 nav button{flex:1;border:0;background:none;color:var(--mute);padding:14px 2px;font-size:15px;font-weight:500}
 nav button.on{color:var(--brand);font-weight:700;border-top:3px solid var(--brand)}
@@ -441,10 +452,10 @@ async function shareShot(b){
 function renderToday(m){
   const b=briefData(S.d),c=S.d.config,text=buildBrief(S.d),td=b.date;
   const waitRows=b.waiting.map(t=>taskRow(t,{acts:false,owner:true})).join('');
-  m.innerHTML='<h1>'+today().toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long'})+'</h1>'+
-   b.owners.slice().sort((x,y)=>(y.name===S.conn.me)-(x.name===S.conn.me)).map(o=>ownerSection(o.name+(o.name===S.conn.me?' (you)':''),o.total,o.tasks.length?o.tasks.map(t=>taskRow(t,{acts:false})).join(''):'<div class="tr"><span></span><span></span><span class="mute">Free - pick from backlog / BD outreach</span></div>')).join('')+
-   (b.waiting.length?'<h2>Waiting on others <span class="cnt">'+b.waiting.length+'</span></h2>'+tableHtml(waitRows,'Deadline'):'')+
-   (b.closed.length?'<h2>Closed this week <span class="cnt ok">'+b.closed.length+'</span></h2>'+tableHtml(b.closed.slice(0,8).map(t=>taskRow(t,{mode:'done',acts:false,owner:true})).join(''),'Done on'):'')+
+  m.innerHTML='<h1>'+today().toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long'})+'</h1><div class="cols">'+
+   b.owners.slice().sort((x,y)=>(y.name===S.conn.me)-(x.name===S.conn.me)).map(o=>'<div>'+ownerSection(o.name+(o.name===S.conn.me?' (you)':''),o.total,o.tasks.length?o.tasks.map(t=>taskRow(t,{acts:false})).join(''):'<div class="tr"><span></span><span></span><span class="mute">Free - pick from backlog / BD outreach</span></div>')+'</div>').join('')+'</div><div class="cols2">'+
+   (b.waiting.length?'<div><h2>Waiting on others <span class="cnt">'+b.waiting.length+'</span></h2>'+tableHtml(waitRows,'Deadline')+'</div>':'')+
+   (b.closed.length?'<div><h2>Closed this week <span class="cnt ok">'+b.closed.length+'</span></h2>'+tableHtml(b.closed.slice(0,8).map(t=>taskRow(t,{mode:'done',acts:false,owner:true})).join(''),'Done on')+'</div>':'')+'</div>'+
    '<h2>Watch-outs</h2>'+(b.flags.length?'<ul class="flags">'+b.flags.map(f=>typeof f==='string'?'<li>'+esc(f)+'</li>':'<li>'+esc(f.t)+'<ul>'+f.sub.map(s=>'<li>'+esc(s)+'</li>').join('')+'</ul></li>').join('')+'</ul>':'<p class="mute">Nothing flagged.</p>')+
    '<div style="margin-top:22px"><button class="b big" id="send">Share today as picture (WhatsApp)</button><button class="g" id="ref">Refresh</button></div>';
   $('#send').onclick=()=>once($('#send'),()=>shareShot(b));
@@ -460,7 +471,7 @@ function renderTasks(m){
   const opts={mode:closedView?'done':'open',owner:f==='all'&&!(view==='open'),raised:true};
   let body;
   if(!list.length)body='<p class="mute">Nothing here.</p>';
-  else if(view==='open'&&f==='all')body=[S.conn.me,...team.filter(p=>p!==S.conn.me),''].map(p=>{const ts=list.filter(t=>(t.owner||'')===p);return ts.length?ownerSection(p||'Unassigned',ts.length,ts.map(t=>taskRow(t,opts)).join('')):''}).join('');
+  else if(view==='open'&&f==='all')body='<div class="cols">'+[S.conn.me,...team.filter(p=>p!==S.conn.me),''].map(p=>{const ts=list.filter(t=>(t.owner||'')===p);return ts.length?'<div>'+ownerSection(p||'Unassigned',ts.length,ts.map(t=>taskRow(t,opts)).join(''))+'</div>':''}).join('')+'</div>';
   else body='<p class="mute">'+list.length+' task'+(list.length>1?'s':'')+(closedView?'. Tap a task to reopen it.':'')+'</p>'+tableHtml(list.map(t=>taskRow(t,opts)).join(''),closedView?'Done on':'Deadline');
   const tracks=(c.tracks||[]).map(x=>x.name);
   m.innerHTML='<div class="chips">'+[['me','Me'],...team.map(p=>[p,p]),['all','All']].map(x=>'<span class="chip '+(f===x[0]?'on':'')+'" data-f="'+x[0]+'">'+esc(x[1])+'</span>').join('')+'</div>'+
