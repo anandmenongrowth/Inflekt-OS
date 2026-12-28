@@ -16,7 +16,7 @@ recorder / uploader  ->  intake/ (private data repo)  ->  GitHub Action  ->  Cla
   The start time can also be in the file name (`2026-11-20_1500_anything.txt`).
 
 ## De-duplication
-Three people recording one call = one meeting. Transcripts are matched on start time (within ~10-30 min) and on overlapping wording; the longest one is processed and the rest are dropped. A late copy that arrives after processing is also recognised (fingerprints are kept in `data/fingerprints.json`). Raw transcripts are deleted once handled.
+Three people recording one call = one meeting. Transcripts are matched mainly on overlapping wording (a start time within 30 min only lowers the bar slightly); the longest one is processed and the rest are dropped. A late copy that arrives after processing is also recognised (fingerprints are kept in `data/fingerprints.json`). Raw transcripts are deleted once handled.
 
 ## One-time setup (data repo)
 1. Workflow file: `.github/workflows/process-transcripts.yml` (copy of `workflow/process-transcripts.yml`).

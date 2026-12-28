@@ -95,12 +95,10 @@ def similar(a, b):
 
 def same_meeting(s1, f1, s2, f2):
     sim = similar(f1, f2)
-    if s1 and s2:
-        gap = abs((s1 - s2).total_seconds()) / 60.0
-        if gap <= 10 and sim >= 0.04:
-            return True
-        if gap <= 30 and sim >= 0.12:
-            return True
+    # the start time is often just the upload time, so closeness in time only lowers the bar a little:
+    # the wording still has to match strongly (a missed duplicate can be dismissed; a dropped meeting goes unnoticed)
+    if s1 and s2 and abs((s1 - s2).total_seconds()) <= 30 * 60:
+        return sim >= 0.20
     return sim >= 0.30
 
 
